@@ -30,14 +30,14 @@ it('encrypts the signing_secret at rest', function () {
         ->and($tenant->fresh()->signing_secret)->toBe('plain-secret-value');
 });
 
-it('scopes user email uniqueness per tenant', function () {
+it('keeps user email globally unique across tenants', function () {
     $tenantA = Tenant::factory()->create();
     $tenantB = Tenant::factory()->create();
 
     User::factory()->for($tenantA)->create(['email' => 'alice@example.com']);
-    User::factory()->for($tenantB)->create(['email' => 'alice@example.com']);
 
-    expect(User::where('email', 'alice@example.com')->count())->toBe(2);
+    expect(fn () => User::factory()->for($tenantB)->create(['email' => 'alice@example.com']))
+        ->toThrow(Illuminate\Database\UniqueConstraintViolationException::class);
 });
 
 it('casts user role to the UserRole enum', function () {
